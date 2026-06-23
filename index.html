@@ -1,0 +1,643 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0C1622">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WC Stickers">
+<title>World Cup 2026 Sticker Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
+:root{
+  --bg:#EEF1F4; --paper:#FFFFFF; --ink:#11161D; --muted:#5B6573; --line:#DCE2E9;
+  --ghost:#C2CAD3; --gold:#E0A106; --good:#157347;
+  --disp:'Archivo',ui-sans-serif,system-ui,sans-serif;
+  --body:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+button,input,a{-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header.top{background:#0C1622;color:#fff;border-bottom:3px solid var(--gold);padding-top:env(safe-area-inset-top)}
+.actions{display:flex;gap:8px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:18px 0 6px}
+.brand h1{font-family:var(--disp);font-weight:900;font-size:clamp(20px,4.4vw,30px);letter-spacing:.01em;margin:0;text-transform:uppercase;line-height:1}
+.brand .yr{font-family:var(--disp);font-weight:800;color:var(--gold);font-size:clamp(20px,4.4vw,30px)}
+.brand p{margin:0;color:#9aa6b4;font-size:13px;width:100%}
+.meter{padding:6px 0 16px}
+.bar{height:14px;background:#1b2734;border-radius:20px;overflow:hidden;position:relative;border:1px solid #243343}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1f9d55,#34d27b);transition:width .5s cubic-bezier(.4,0,.2,1)}
+.meter .row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px;gap:12px;flex-wrap:wrap}
+.pct{font-family:var(--disp);font-weight:900;font-size:34px;line-height:.9}
+.pct small{font-family:var(--body);font-weight:600;font-size:12px;color:#9aa6b4;display:block;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+.kpis{display:flex;gap:18px}
+.kpi{text-align:right}.kpi b{font-family:var(--disp);font-weight:800;font-size:18px;display:block}
+.kpi span{font-size:10px;color:#9aa6b4;letter-spacing:.12em;text-transform:uppercase}
+.kpi.gold b{color:var(--gold)}
+.controls{position:sticky;top:0;z-index:20;background:rgba(238,241,244,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 0}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:6px;background:#fff;padding:4px;border-radius:10px;border:1px solid var(--line)}
+.chip{border:0;background:transparent;font-family:var(--body);font-weight:600;font-size:13px;color:var(--muted);padding:6px 12px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:#0C1622;color:#fff}
+.search{flex:1;min-width:140px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-family:var(--body);font-size:14px;color:var(--ink)}
+.search::placeholder{color:#9aa6b4}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-family:var(--body);font-weight:600;font-size:13px;cursor:pointer;color:var(--ink)}
+.btn:hover{border-color:#b9c2cd}
+.btn.primary{background:#0C1622;color:#fff;border-color:#0C1622}
+.syncbar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:8px 0 2px}
+.dot{width:8px;height:8px;border-radius:50%;background:#b9c2cd;flex:0 0 auto}
+.dot.live{background:#22a558;box-shadow:0 0 0 3px rgba(34,165,88,.18)}
+.dot.warn{background:var(--gold)}
+.reminder{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;background:#FFFBEB;border:1px solid #F4D58A;border-radius:12px;animation:slidein .3s ease}
+@keyframes slidein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.reminder .rico{width:26px;height:26px;border-radius:7px;background:var(--gold);color:#fff;display:grid;place-items:center;font-weight:800;flex:0 0 auto}
+.reminder .rtxt{flex:1;font-size:13px;color:#7a5a05;line-height:1.3}
+.reminder .rbtn{background:var(--gold);color:#fff;border-color:var(--gold);padding:7px 12px}
+.reminder .rx{all:unset;cursor:pointer;color:#b08a2a;font-size:20px;line-height:1;padding:0 2px}
+.jump{display:flex;gap:5px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.jump::-webkit-scrollbar{display:none}
+.jump a{flex:0 0 auto;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:#fff;border:1px solid var(--line);font-family:var(--disp);font-weight:800;font-size:13px;text-decoration:none;color:var(--ink)}
+.section{margin-top:26px}
+.shead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.glyph{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;font-family:var(--disp);font-weight:900;font-size:17px;flex:0 0 auto}
+.shead h2{font-family:var(--disp);font-weight:800;font-size:16px;margin:0;text-transform:uppercase;letter-spacing:.03em}
+.shead .sc{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 14px 16px;box-shadow:0 1px 0 rgba(16,22,29,.03)}
+.card .ch{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.flag{width:26px;height:26px;border-radius:6px;flex:0 0 auto;display:grid;place-items:center;font-family:var(--disp);font-weight:800;font-size:10px;color:#fff}
+.card .nm{font-family:var(--disp);font-weight:700;font-size:15px;line-height:1}
+.card .cd{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.05em}
+.card .frac{margin-left:auto;font-family:var(--disp);font-weight:800;font-size:13px;color:var(--muted)}
+.card .frac.done{color:var(--good)}
+.tbar{height:5px;background:#EEF1F4;border-radius:6px;overflow:hidden;margin-bottom:12px}
+.tbar>i{display:block;height:100%;width:0;transition:width .4s ease}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.cell{position:relative;border-radius:9px;border:1.5px dashed var(--ghost);background:#fff;aspect-ratio:1/1.18;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;user-select:none;-webkit-touch-callout:none;transition:transform .12s ease, background .15s, border-color .15s;-webkit-tap-highlight-color:transparent;overflow:hidden}
+.cell .lab{font-size:10px;color:var(--muted);font-weight:600;line-height:1;text-align:center;padding:0 2px}
+.cell .num{font-family:var(--disp);font-weight:800;font-size:15px;color:#aeb6c0;line-height:1}
+.cell.owned{border-style:solid;border-color:transparent;color:#fff}
+.cell.owned .num{color:#fff}.cell.owned .lab{color:rgba(255,255,255,.85)}
+.cell.owned::after{content:"✓";position:absolute;top:3px;right:5px;font-size:10px;font-weight:800;color:rgba(255,255,255,.9)}
+.cell.pop{animation:pop .26s ease}
+@keyframes pop{0%{transform:scale(.86)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+.dup{display:none;position:absolute;bottom:0;left:0;right:0;height:20px;background:rgba(0,0,0,.18);align-items:center;justify-content:space-between;padding:0 2px}
+.cell.owned .dup{display:flex}
+.dup button{all:unset;width:18px;height:18px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;cursor:pointer;border-radius:5px}
+.dup button:active{background:rgba(255,255,255,.25)}
+.dup .n{font-family:var(--disp);font-weight:800;font-size:11px;color:#fff;min-width:14px;text-align:center}
+.cell.owned.nodup .dup .n,.cell.owned.nodup .dup .minus{opacity:.35}
+.cell.swap{box-shadow:0 0 0 2px var(--gold) inset}
+.modal{position:fixed;inset:0;background:rgba(8,12,18,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:18px}
+.modal.on{display:flex}
+.sheet{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.sheet h3{font-family:var(--disp);font-weight:800;font-size:16px;margin:0;padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.03em}
+.sheet h3 .x{margin-left:auto;cursor:pointer;color:var(--muted);font-size:22px;line-height:1}
+.sheet .bd{padding:16px 18px;overflow:auto}
+.sheet .ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.tradeblock{font-size:13px;line-height:1.5;color:var(--ink);white-space:pre-wrap;font-family:var(--body)}
+.menu{position:absolute;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 12px 30px rgba(0,0,0,.14);display:none;z-index:40;min-width:190px}
+.menu.on{display:block}
+.menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 10px;border-radius:7px;font-family:var(--body);font-size:13px;cursor:pointer;color:var(--ink)}
+.menu button:hover{background:#f1f4f7}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.menu .danger{color:#C1121F}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:#0C1622;color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.hint{font-size:12px;color:var(--muted);margin:14px 0 0;text-align:center;line-height:1.5}
+.loading{padding:80px 0;text-align:center;color:var(--muted)}
+@media (max-width:640px){
+  .brand{padding:14px 0 4px}
+  .brand h1{font-size:22px}
+  .brand .yr{font-size:22px}
+  .brand p{font-size:12px}
+  .pct{font-size:30px}
+  .meter .kpis{gap:14px}
+  .controls{padding:8px 0}
+  .ctl{flex-direction:column;align-items:stretch;gap:8px}
+  .chips{width:100%}
+  .chips .chip{flex:1;text-align:center;padding:10px 4px;font-size:13px}
+  .search{width:100%;min-width:0;padding:11px 12px;font-size:16px}
+  .actions{display:flex;gap:8px}
+  .actions .btn{flex:1;text-align:center;padding:12px 6px}
+  .teams{grid-template-columns:1fr;gap:12px}
+  .grid{gap:6px}
+  .jump a{width:34px;height:34px}
+  .modal{align-items:flex-end;padding:0}
+  .sheet{max-width:none;border-radius:18px 18px 0 0;max-height:88vh;padding-bottom:env(safe-area-inset-bottom)}
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>World Cup Sticker Album <span class="yr">2026</span></h1>
+      <p>Tap a slot to mark it stuck in. Tap again to peel it back. Saves automatically, and mirrors to an Excel file you control.</p>
+    </div>
+    <div class="meter">
+      <div class="row">
+        <div class="pct"><small>Album complete</small><span id="pctNum">0%</span></div>
+        <div class="kpis">
+          <div class="kpi"><b id="kHave">0</b><span>Have</span></div>
+          <div class="kpi"><b id="kMiss">980</b><span>Need</span></div>
+          <div class="kpi gold"><b id="kSwap">0</b><span>Swaps</span></div>
+        </div>
+      </div>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="wrap">
+    <div class="ctl">
+      <div class="chips" id="filters">
+        <button class="chip" data-f="all" aria-pressed="true">All</button>
+        <button class="chip" data-f="need" aria-pressed="false">Need</button>
+        <button class="chip" data-f="have" aria-pressed="false">Have</button>
+        <button class="chip" data-f="swap" aria-pressed="false">Swaps</button>
+      </div>
+      <input class="search" id="search" placeholder="Find a team…" autocomplete="off">
+      <div class="actions">
+        <button class="btn" id="needBtn">Need list</button>
+        <button class="btn" id="swapBtn">Swap list</button>
+        <button class="btn primary" id="excelBtn">Excel ▾</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap"><div class="syncbar"><span class="dot" id="syncDot"></span><span id="syncStatus">Auto-saving on this device</span></div></div>
+
+<div class="wrap"><div class="reminder" id="reminder" style="display:none">
+  <span class="rico">⤓</span>
+  <span class="rtxt" id="reminderText">Keep a backup so you don't lose progress.</span>
+  <button class="btn rbtn" id="reminderSave">Save Excel</button>
+  <button class="rx" id="reminderClose" aria-label="Dismiss">×</button>
+</div></div>
+
+<div class="wrap"><div class="jump" id="jump"></div></div>
+<main class="wrap" id="app"><div class="loading">Opening your album…</div></main>
+<p class="hint">Bonus: the 12 Coca-Cola bottle stickers are tracked separately and don't count toward the 980.</p>
+
+<input type="file" id="fileInput" accept=".xlsx" style="display:none">
+
+<div class="menu" id="excelMenu">
+  <button data-m="save">Save / send Excel snapshot</button>
+  <button data-m="open">Open an Excel file…</button>
+  <hr>
+  <button data-m="link" id="linkItem">Link a live Excel file…</button>
+  <button data-m="reconnect" id="reconnectItem" style="display:none">Reconnect live Excel</button>
+  <button data-m="unlink" id="unlinkItem" style="display:none">Stop live sync</button>
+  <hr>
+  <button data-m="reset" class="danger">Reset album</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h3 id="mTitle">Title<span class="x" id="mClose">×</span></h3>
+    <div class="bd" id="mBody"></div>
+    <div class="ft" id="mFoot"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SECTIONS = [{"type": "special", "title": "Tournament & FIFA World Cup", "code": "FWC", "stickers": [{"id": "FWC-01", "slot": "Special 1", "short": "1", "type": "special"}, {"id": "FWC-02", "slot": "Special 2", "short": "2", "type": "special"}, {"id": "FWC-03", "slot": "Special 3", "short": "3", "type": "special"}, {"id": "FWC-04", "slot": "Special 4", "short": "4", "type": "special"}, {"id": "FWC-05", "slot": "Special 5", "short": "5", "type": "special"}, {"id": "FWC-06", "slot": "Special 6", "short": "6", "type": "special"}, {"id": "FWC-07", "slot": "Special 7", "short": "7", "type": "special"}, {"id": "FWC-08", "slot": "Special 8", "short": "8", "type": "special"}, {"id": "FWC-09", "slot": "Special 9", "short": "9", "type": "special"}, {"id": "FWC-10", "slot": "Special 10", "short": "10", "type": "special"}, {"id": "FWC-11", "slot": "Special 11", "short": "11", "type": "special"}, {"id": "FWC-12", "slot": "Special 12", "short": "12", "type": "special"}, {"id": "FWC-13", "slot": "Special 13", "short": "13", "type": "special"}, {"id": "FWC-14", "slot": "Special 14", "short": "14", "type": "special"}, {"id": "FWC-15", "slot": "Special 15", "short": "15", "type": "special"}, {"id": "FWC-16", "slot": "Special 16", "short": "16", "type": "special"}, {"id": "FWC-17", "slot": "Special 17", "short": "17", "type": "special"}, {"id": "FWC-18", "slot": "Special 18", "short": "18", "type": "special"}, {"id": "FWC-19", "slot": "Special 19", "short": "19", "type": "special"}, {"id": "FWC-20", "slot": "Special 20", "short": "20", "type": "special"}]}, {"type": "group", "group": "A", "hue": "#E4572E", "teams": [{"name": "Mexico", "code": "MEX", "stickers": [{"id": "MEX-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "MEX-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "MEX-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "MEX-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "MEX-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "MEX-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "MEX-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "MEX-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "MEX-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "MEX-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "MEX-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "MEX-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "MEX-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "MEX-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "MEX-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "MEX-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "MEX-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "MEX-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "MEX-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "MEX-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "South Korea", "code": "KOR", "stickers": [{"id": "KOR-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "KOR-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "KOR-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "KOR-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "KOR-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "KOR-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "KOR-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "KOR-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "KOR-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "KOR-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "KOR-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "KOR-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "KOR-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "KOR-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "KOR-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "KOR-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "KOR-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "KOR-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "KOR-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "KOR-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Czechia", "code": "CZE", "stickers": [{"id": "CZE-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "CZE-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "CZE-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "CZE-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "CZE-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "CZE-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "CZE-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "CZE-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "CZE-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "CZE-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "CZE-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "CZE-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "CZE-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "CZE-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "CZE-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "CZE-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "CZE-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "CZE-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "CZE-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "CZE-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "South Africa", "code": "RSA", "stickers": [{"id": "RSA-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "RSA-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "RSA-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "RSA-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "RSA-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "RSA-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "RSA-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "RSA-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "RSA-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "RSA-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "RSA-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "RSA-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "RSA-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "RSA-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "RSA-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "RSA-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "RSA-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "RSA-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "RSA-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "RSA-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "B", "hue": "#1B9AAA", "teams": [{"name": "Canada", "code": "CAN", "stickers": [{"id": "CAN-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "CAN-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "CAN-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "CAN-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "CAN-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "CAN-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "CAN-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "CAN-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "CAN-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "CAN-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "CAN-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "CAN-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "CAN-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "CAN-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "CAN-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "CAN-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "CAN-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "CAN-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "CAN-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "CAN-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Switzerland", "code": "SUI", "stickers": [{"id": "SUI-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "SUI-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "SUI-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "SUI-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "SUI-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "SUI-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "SUI-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "SUI-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "SUI-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "SUI-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "SUI-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "SUI-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "SUI-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "SUI-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "SUI-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "SUI-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "SUI-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "SUI-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "SUI-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "SUI-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Qatar", "code": "QAT", "stickers": [{"id": "QAT-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "QAT-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "QAT-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "QAT-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "QAT-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "QAT-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "QAT-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "QAT-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "QAT-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "QAT-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "QAT-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "QAT-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "QAT-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "QAT-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "QAT-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "QAT-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "QAT-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "QAT-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "QAT-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "QAT-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Bosnia & Herzegovina", "code": "BIH", "stickers": [{"id": "BIH-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "BIH-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "BIH-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "BIH-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "BIH-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "BIH-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "BIH-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "BIH-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "BIH-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "BIH-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "BIH-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "BIH-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "BIH-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "BIH-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "BIH-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "BIH-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "BIH-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "BIH-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "BIH-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "BIH-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "C", "hue": "#2E933C", "teams": [{"name": "Brazil", "code": "BRA", "stickers": [{"id": "BRA-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "BRA-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "BRA-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "BRA-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "BRA-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "BRA-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "BRA-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "BRA-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "BRA-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "BRA-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "BRA-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "BRA-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "BRA-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "BRA-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "BRA-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "BRA-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "BRA-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "BRA-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "BRA-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "BRA-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Morocco", "code": "MAR", "stickers": [{"id": "MAR-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "MAR-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "MAR-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "MAR-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "MAR-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "MAR-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "MAR-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "MAR-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "MAR-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "MAR-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "MAR-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "MAR-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "MAR-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "MAR-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "MAR-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "MAR-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "MAR-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "MAR-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "MAR-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "MAR-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Scotland", "code": "SCO", "stickers": [{"id": "SCO-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "SCO-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "SCO-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "SCO-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "SCO-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "SCO-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "SCO-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "SCO-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "SCO-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "SCO-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "SCO-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "SCO-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "SCO-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "SCO-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "SCO-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "SCO-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "SCO-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "SCO-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "SCO-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "SCO-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Haiti", "code": "HAI", "stickers": [{"id": "HAI-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "HAI-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "HAI-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "HAI-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "HAI-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "HAI-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "HAI-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "HAI-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "HAI-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "HAI-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "HAI-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "HAI-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "HAI-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "HAI-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "HAI-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "HAI-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "HAI-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "HAI-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "HAI-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "HAI-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "D", "hue": "#3066BE", "teams": [{"name": "United States", "code": "USA", "stickers": [{"id": "USA-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "USA-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "USA-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "USA-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "USA-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "USA-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "USA-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "USA-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "USA-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "USA-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "USA-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "USA-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "USA-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "USA-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "USA-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "USA-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "USA-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "USA-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "USA-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "USA-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Australia", "code": "AUS", "stickers": [{"id": "AUS-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "AUS-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "AUS-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "AUS-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "AUS-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "AUS-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "AUS-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "AUS-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "AUS-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "AUS-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "AUS-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "AUS-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "AUS-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "AUS-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "AUS-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "AUS-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "AUS-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "AUS-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "AUS-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "AUS-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Türkiye", "code": "TUR", "stickers": [{"id": "TUR-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "TUR-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "TUR-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "TUR-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "TUR-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "TUR-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "TUR-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "TUR-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "TUR-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "TUR-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "TUR-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "TUR-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "TUR-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "TUR-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "TUR-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "TUR-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "TUR-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "TUR-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "TUR-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "TUR-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Paraguay", "code": "PAR", "stickers": [{"id": "PAR-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "PAR-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "PAR-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "PAR-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "PAR-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "PAR-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "PAR-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "PAR-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "PAR-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "PAR-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "PAR-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "PAR-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "PAR-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "PAR-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "PAR-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "PAR-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "PAR-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "PAR-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "PAR-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "PAR-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "E", "hue": "#6A4C93", "teams": [{"name": "Germany", "code": "GER", "stickers": [{"id": "GER-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "GER-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "GER-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "GER-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "GER-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "GER-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "GER-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "GER-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "GER-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "GER-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "GER-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "GER-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "GER-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "GER-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "GER-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "GER-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "GER-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "GER-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "GER-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "GER-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Côte d'Ivoire", "code": "CIV", "stickers": [{"id": "CIV-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "CIV-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "CIV-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "CIV-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "CIV-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "CIV-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "CIV-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "CIV-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "CIV-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "CIV-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "CIV-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "CIV-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "CIV-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "CIV-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "CIV-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "CIV-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "CIV-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "CIV-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "CIV-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "CIV-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Ecuador", "code": "ECU", "stickers": [{"id": "ECU-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "ECU-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "ECU-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "ECU-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "ECU-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "ECU-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "ECU-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "ECU-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "ECU-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "ECU-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "ECU-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "ECU-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "ECU-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "ECU-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "ECU-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "ECU-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "ECU-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "ECU-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "ECU-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "ECU-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Curaçao", "code": "CUW", "stickers": [{"id": "CUW-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "CUW-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "CUW-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "CUW-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "CUW-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "CUW-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "CUW-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "CUW-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "CUW-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "CUW-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "CUW-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "CUW-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "CUW-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "CUW-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "CUW-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "CUW-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "CUW-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "CUW-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "CUW-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "CUW-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "F", "hue": "#D81159", "teams": [{"name": "Netherlands", "code": "NED", "stickers": [{"id": "NED-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "NED-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "NED-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "NED-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "NED-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "NED-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "NED-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "NED-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "NED-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "NED-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "NED-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "NED-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "NED-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "NED-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "NED-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "NED-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "NED-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "NED-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "NED-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "NED-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Japan", "code": "JPN", "stickers": [{"id": "JPN-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "JPN-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "JPN-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "JPN-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "JPN-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "JPN-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "JPN-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "JPN-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "JPN-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "JPN-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "JPN-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "JPN-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "JPN-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "JPN-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "JPN-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "JPN-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "JPN-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "JPN-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "JPN-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "JPN-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Sweden", "code": "SWE", "stickers": [{"id": "SWE-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "SWE-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "SWE-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "SWE-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "SWE-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "SWE-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "SWE-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "SWE-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "SWE-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "SWE-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "SWE-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "SWE-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "SWE-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "SWE-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "SWE-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "SWE-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "SWE-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "SWE-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "SWE-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "SWE-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Tunisia", "code": "TUN", "stickers": [{"id": "TUN-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "TUN-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "TUN-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "TUN-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "TUN-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "TUN-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "TUN-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "TUN-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "TUN-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "TUN-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "TUN-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "TUN-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "TUN-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "TUN-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "TUN-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "TUN-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "TUN-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "TUN-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "TUN-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "TUN-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "G", "hue": "#0FA3B1", "teams": [{"name": "Belgium", "code": "BEL", "stickers": [{"id": "BEL-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "BEL-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "BEL-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "BEL-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "BEL-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "BEL-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "BEL-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "BEL-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "BEL-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "BEL-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "BEL-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "BEL-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "BEL-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "BEL-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "BEL-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "BEL-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "BEL-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "BEL-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "BEL-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "BEL-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Egypt", "code": "EGY", "stickers": [{"id": "EGY-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "EGY-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "EGY-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "EGY-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "EGY-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "EGY-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "EGY-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "EGY-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "EGY-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "EGY-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "EGY-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "EGY-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "EGY-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "EGY-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "EGY-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "EGY-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "EGY-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "EGY-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "EGY-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "EGY-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Iran", "code": "IRN", "stickers": [{"id": "IRN-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "IRN-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "IRN-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "IRN-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "IRN-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "IRN-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "IRN-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "IRN-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "IRN-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "IRN-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "IRN-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "IRN-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "IRN-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "IRN-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "IRN-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "IRN-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "IRN-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "IRN-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "IRN-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "IRN-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "New Zealand", "code": "NZL", "stickers": [{"id": "NZL-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "NZL-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "NZL-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "NZL-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "NZL-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "NZL-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "NZL-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "NZL-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "NZL-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "NZL-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "NZL-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "NZL-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "NZL-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "NZL-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "NZL-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "NZL-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "NZL-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "NZL-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "NZL-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "NZL-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "H", "hue": "#B5179E", "teams": [{"name": "Spain", "code": "ESP", "stickers": [{"id": "ESP-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "ESP-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "ESP-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "ESP-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "ESP-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "ESP-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "ESP-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "ESP-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "ESP-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "ESP-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "ESP-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "ESP-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "ESP-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "ESP-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "ESP-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "ESP-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "ESP-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "ESP-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "ESP-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "ESP-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Uruguay", "code": "URU", "stickers": [{"id": "URU-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "URU-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "URU-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "URU-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "URU-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "URU-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "URU-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "URU-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "URU-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "URU-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "URU-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "URU-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "URU-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "URU-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "URU-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "URU-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "URU-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "URU-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "URU-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "URU-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Saudi Arabia", "code": "KSA", "stickers": [{"id": "KSA-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "KSA-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "KSA-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "KSA-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "KSA-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "KSA-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "KSA-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "KSA-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "KSA-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "KSA-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "KSA-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "KSA-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "KSA-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "KSA-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "KSA-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "KSA-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "KSA-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "KSA-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "KSA-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "KSA-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Cape Verde", "code": "CPV", "stickers": [{"id": "CPV-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "CPV-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "CPV-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "CPV-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "CPV-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "CPV-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "CPV-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "CPV-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "CPV-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "CPV-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "CPV-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "CPV-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "CPV-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "CPV-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "CPV-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "CPV-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "CPV-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "CPV-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "CPV-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "CPV-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "I", "hue": "#1D3557", "teams": [{"name": "France", "code": "FRA", "stickers": [{"id": "FRA-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "FRA-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "FRA-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "FRA-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "FRA-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "FRA-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "FRA-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "FRA-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "FRA-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "FRA-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "FRA-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "FRA-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "FRA-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "FRA-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "FRA-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "FRA-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "FRA-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "FRA-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "FRA-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "FRA-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Senegal", "code": "SEN", "stickers": [{"id": "SEN-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "SEN-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "SEN-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "SEN-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "SEN-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "SEN-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "SEN-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "SEN-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "SEN-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "SEN-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "SEN-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "SEN-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "SEN-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "SEN-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "SEN-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "SEN-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "SEN-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "SEN-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "SEN-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "SEN-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Norway", "code": "NOR", "stickers": [{"id": "NOR-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "NOR-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "NOR-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "NOR-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "NOR-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "NOR-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "NOR-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "NOR-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "NOR-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "NOR-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "NOR-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "NOR-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "NOR-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "NOR-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "NOR-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "NOR-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "NOR-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "NOR-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "NOR-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "NOR-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Iraq", "code": "IRQ", "stickers": [{"id": "IRQ-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "IRQ-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "IRQ-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "IRQ-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "IRQ-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "IRQ-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "IRQ-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "IRQ-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "IRQ-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "IRQ-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "IRQ-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "IRQ-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "IRQ-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "IRQ-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "IRQ-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "IRQ-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "IRQ-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "IRQ-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "IRQ-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "IRQ-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "J", "hue": "#E07A5F", "teams": [{"name": "Argentina", "code": "ARG", "stickers": [{"id": "ARG-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "ARG-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "ARG-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "ARG-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "ARG-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "ARG-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "ARG-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "ARG-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "ARG-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "ARG-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "ARG-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "ARG-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "ARG-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "ARG-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "ARG-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "ARG-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "ARG-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "ARG-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "ARG-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "ARG-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Austria", "code": "AUT", "stickers": [{"id": "AUT-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "AUT-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "AUT-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "AUT-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "AUT-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "AUT-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "AUT-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "AUT-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "AUT-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "AUT-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "AUT-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "AUT-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "AUT-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "AUT-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "AUT-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "AUT-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "AUT-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "AUT-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "AUT-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "AUT-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Algeria", "code": "ALG", "stickers": [{"id": "ALG-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "ALG-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "ALG-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "ALG-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "ALG-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "ALG-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "ALG-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "ALG-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "ALG-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "ALG-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "ALG-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "ALG-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "ALG-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "ALG-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "ALG-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "ALG-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "ALG-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "ALG-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "ALG-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "ALG-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Jordan", "code": "JOR", "stickers": [{"id": "JOR-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "JOR-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "JOR-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "JOR-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "JOR-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "JOR-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "JOR-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "JOR-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "JOR-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "JOR-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "JOR-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "JOR-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "JOR-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "JOR-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "JOR-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "JOR-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "JOR-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "JOR-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "JOR-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "JOR-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "K", "hue": "#6D597A", "teams": [{"name": "Portugal", "code": "POR", "stickers": [{"id": "POR-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "POR-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "POR-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "POR-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "POR-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "POR-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "POR-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "POR-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "POR-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "POR-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "POR-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "POR-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "POR-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "POR-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "POR-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "POR-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "POR-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "POR-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "POR-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "POR-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "DR Congo", "code": "COD", "stickers": [{"id": "COD-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "COD-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "COD-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "COD-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "COD-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "COD-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "COD-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "COD-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "COD-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "COD-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "COD-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "COD-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "COD-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "COD-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "COD-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "COD-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "COD-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "COD-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "COD-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "COD-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Uzbekistan", "code": "UZB", "stickers": [{"id": "UZB-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "UZB-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "UZB-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "UZB-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "UZB-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "UZB-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "UZB-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "UZB-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "UZB-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "UZB-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "UZB-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "UZB-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "UZB-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "UZB-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "UZB-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "UZB-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "UZB-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "UZB-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "UZB-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "UZB-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Colombia", "code": "COL", "stickers": [{"id": "COL-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "COL-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "COL-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "COL-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "COL-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "COL-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "COL-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "COL-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "COL-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "COL-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "COL-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "COL-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "COL-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "COL-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "COL-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "COL-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "COL-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "COL-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "COL-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "COL-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "group", "group": "L", "hue": "#C1121F", "teams": [{"name": "England", "code": "ENG", "stickers": [{"id": "ENG-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "ENG-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "ENG-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "ENG-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "ENG-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "ENG-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "ENG-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "ENG-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "ENG-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "ENG-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "ENG-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "ENG-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "ENG-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "ENG-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "ENG-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "ENG-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "ENG-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "ENG-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "ENG-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "ENG-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Croatia", "code": "CRO", "stickers": [{"id": "CRO-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "CRO-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "CRO-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "CRO-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "CRO-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "CRO-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "CRO-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "CRO-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "CRO-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "CRO-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "CRO-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "CRO-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "CRO-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "CRO-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "CRO-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "CRO-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "CRO-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "CRO-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "CRO-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "CRO-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Ghana", "code": "GHA", "stickers": [{"id": "GHA-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "GHA-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "GHA-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "GHA-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "GHA-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "GHA-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "GHA-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "GHA-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "GHA-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "GHA-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "GHA-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "GHA-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "GHA-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "GHA-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "GHA-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "GHA-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "GHA-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "GHA-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "GHA-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "GHA-20", "slot": "Player 18", "short": "18", "type": "player"}]}, {"name": "Panama", "code": "PAN", "stickers": [{"id": "PAN-01", "slot": "Badge", "short": "Badge", "type": "badge"}, {"id": "PAN-02", "slot": "Team Photo", "short": "Team", "type": "photo"}, {"id": "PAN-03", "slot": "Player 1", "short": "1", "type": "player"}, {"id": "PAN-04", "slot": "Player 2", "short": "2", "type": "player"}, {"id": "PAN-05", "slot": "Player 3", "short": "3", "type": "player"}, {"id": "PAN-06", "slot": "Player 4", "short": "4", "type": "player"}, {"id": "PAN-07", "slot": "Player 5", "short": "5", "type": "player"}, {"id": "PAN-08", "slot": "Player 6", "short": "6", "type": "player"}, {"id": "PAN-09", "slot": "Player 7", "short": "7", "type": "player"}, {"id": "PAN-10", "slot": "Player 8", "short": "8", "type": "player"}, {"id": "PAN-11", "slot": "Player 9", "short": "9", "type": "player"}, {"id": "PAN-12", "slot": "Player 10", "short": "10", "type": "player"}, {"id": "PAN-13", "slot": "Player 11", "short": "11", "type": "player"}, {"id": "PAN-14", "slot": "Player 12", "short": "12", "type": "player"}, {"id": "PAN-15", "slot": "Player 13", "short": "13", "type": "player"}, {"id": "PAN-16", "slot": "Player 14", "short": "14", "type": "player"}, {"id": "PAN-17", "slot": "Player 15", "short": "15", "type": "player"}, {"id": "PAN-18", "slot": "Player 16", "short": "16", "type": "player"}, {"id": "PAN-19", "slot": "Player 17", "short": "17", "type": "player"}, {"id": "PAN-20", "slot": "Player 18", "short": "18", "type": "player"}]}]}, {"type": "coke", "title": "Coca-Cola Bottle Stickers", "code": "CC", "stickers": [{"id": "CC-01", "slot": "Coca-Cola 1", "short": "1", "type": "coke"}, {"id": "CC-02", "slot": "Coca-Cola 2", "short": "2", "type": "coke"}, {"id": "CC-03", "slot": "Coca-Cola 3", "short": "3", "type": "coke"}, {"id": "CC-04", "slot": "Coca-Cola 4", "short": "4", "type": "coke"}, {"id": "CC-05", "slot": "Coca-Cola 5", "short": "5", "type": "coke"}, {"id": "CC-06", "slot": "Coca-Cola 6", "short": "6", "type": "coke"}, {"id": "CC-07", "slot": "Coca-Cola 7", "short": "7", "type": "coke"}, {"id": "CC-08", "slot": "Coca-Cola 8", "short": "8", "type": "coke"}, {"id": "CC-09", "slot": "Coca-Cola 9", "short": "9", "type": "coke"}, {"id": "CC-10", "slot": "Coca-Cola 10", "short": "10", "type": "coke"}, {"id": "CC-11", "slot": "Coca-Cola 11", "short": "11", "type": "coke"}, {"id": "CC-12", "slot": "Coca-Cola 12", "short": "12", "type": "coke"}]}];
+const KEY = "wc26-panini-album";
+const MAIN_TOTAL = 980;
+const XLSX_NAME = "World Cup 2026 Sticker Tracker.xlsx";
+
+let state = {};            // id -> dupes ; presence === owned
+let filter = "all", query = "";
+let saveTimer = null, syncTimer = null;
+let fileHandle = null;     // File System Access handle when live-linked
+
+/* ---------- flat sticker list (export order: special, A..L, coke) ---------- */
+const TYPE_LABEL = {badge:"Badge",photo:"Team Photo",player:"Player",special:"Special",coke:"Coca-Cola"};
+const FLAT = (()=>{
+  const out=[]; let n=0;
+  for(const s of SECTIONS){
+    if(s.teams){ for(const t of s.teams) for(const k of t.stickers){ n++;
+      out.push({n,group:s.group,team:t.name,code:t.code,id:k.id,type:TYPE_LABEL[k.type],slot:k.slot}); } }
+    else{ const g=(s.type==="coke")?"Coca-Cola":"Special"; for(const k of s.stickers){ n++;
+      out.push({n,group:g,team:s.title,code:s.code,id:k.id,type:TYPE_LABEL[k.type],slot:k.slot}); } }
+  }
+  return out;
+})();
+const isMain = id => !id.startsWith("CC-");
+const owned  = id => Object.prototype.hasOwnProperty.call(state,id);
+
+/* ---------- storage shim (artifact window.storage OR localStorage) ---------- */
+const LS = {
+  async get(k){
+    if(typeof window!=="undefined" && window.storage && window.storage.get){
+      try{ const r=await window.storage.get(k); return r?r.value:null; }catch(e){}
+    }
+    try{ return localStorage.getItem(k); }catch(e){ return null; }
+  },
+  async set(k,v){
+    if(typeof window!=="undefined" && window.storage && window.storage.set){
+      try{ await window.storage.set(k,v); return; }catch(e){}
+    }
+    try{ localStorage.setItem(k,v); }catch(e){}
+  }
+};
+function saveState(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>LS.set(KEY,JSON.stringify(state)),250);
+  if(fileHandle){ clearTimeout(syncTimer); syncTimer=setTimeout(syncToFile,700); }
+  updateReminder();
+}
+async function loadState(){
+  try{ const v=await LS.get(KEY); if(v) state=JSON.parse(v); }catch(e){ state={}; }
+}
+
+/* ---------- backup reminder ---------- */
+const BK_KEY="wc26-backup-meta";
+let bkMeta={at:null,n:0,sig:""};
+let reminderDismissed=false;
+async function loadBackupMeta(){ try{ const v=await LS.get(BK_KEY); if(v) bkMeta=JSON.parse(v); }catch(e){} }
+function saveBackupMeta(){ LS.set(BK_KEY,JSON.stringify(bkMeta)); }
+function mainOwnedCount(){ let c=0; for(const id in state) if(isMain(id)) c++; return c; }
+function stateSig(){ const s=JSON.stringify(state,Object.keys(state).sort()); let h=0; for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0; return h+":"+Object.keys(state).length; }
+function shouldRemind(){
+  if(stateSig()===bkMeta.sig) return false;            // nothing new since last backup
+  const own=mainOwnedCount(); if(own<5) return false;  // not enough to bother
+  if(bkMeta.at===null) return own>=10;                 // never backed up
+  const days=(Date.now()-bkMeta.at)/86400000, added=own-(bkMeta.n||0);
+  return days>=5 || added>=30;
+}
+function updateReminder(){
+  const bar=document.getElementById("reminder"); if(!bar) return;
+  if(!reminderDismissed && shouldRemind()){
+    document.getElementById("reminderText").textContent =
+      bkMeta.at===null ? "Save an Excel backup so you don't lose your album." : "It's been a while since your last backup.";
+    bar.style.display="";
+  } else bar.style.display="none";
+}
+function markBackedUp(){ bkMeta={at:Date.now(),n:mainOwnedCount(),sig:stateSig()}; saveBackupMeta(); updateReminder(); }
+document.getElementById("reminderSave").onclick=()=>downloadExcel();
+document.getElementById("reminderClose").onclick=()=>{ reminderDismissed=true; updateReminder(); };
+
+/* ---------- counts ---------- */
+function counts(){
+  let have=0,swaps=0;
+  for(const id in state){ if(isMain(id)){ have++; swaps+=state[id]; } }
+  return {have, miss:MAIN_TOTAL-have, swaps};
+}
+
+/* ---------- render ---------- */
+const app=document.getElementById("app"), jump=document.getElementById("jump");
+function cellHTML(k,hue){
+  const o=owned(k.id), d=o?state[k.id]:0;
+  const cls=["cell"]; if(o)cls.push("owned"); if(o&&d===0)cls.push("nodup"); if(o&&d>0)cls.push("swap");
+  const style=o?`style="background:${hue}"`:"";
+  const lab=(k.type==="Badge"||k.type==="Team Photo")?(k.slot==="Team Photo"?"Photo":"Badge"):"";
+  return `<div class="${cls.join(' ')}" data-id="${k.id}" ${style} title="${k.slot}">
+    <span class="num">${k.short||k.slot.replace(/^\D+/,'')}</span><span class="lab">${lab}</span>
+    <span class="dup"><button class="minus" data-act="dec">–</button><span class="n">${d}</span><button data-act="inc">+</button></span></div>`;
+}
+function teamCard(t,hue){
+  const cells=t.stickers.map(k=>cellHTML({...k,short:k.short},hue)).join("");
+  return `<div class="card" data-team="${t.code}" data-name="${t.name.toLowerCase()}">
+    <div class="ch"><span class="flag" style="background:${hue}">${t.code}</span>
+      <div><div class="nm">${t.name}</div><div class="cd">${t.code}</div></div>
+      <span class="frac" data-frac="${t.code}">0/${t.stickers.length}</span></div>
+    <div class="tbar"><i data-tbar="${t.code}" style="background:${hue}"></i></div>
+    <div class="grid">${cells}</div></div>`;
+}
+function render(){
+  let html=""; jump.innerHTML="";
+  SECTIONS.forEach((s,i)=>{
+    if(s.type==="group"){
+      jump.insertAdjacentHTML("beforeend",`<a href="#sec${i}" style="border-color:${s.hue}">${s.group}</a>`);
+      html+=`<section class="section" id="sec${i}" data-section="${i}">
+        <div class="shead"><span class="glyph" style="background:${s.hue}">${s.group}</span><h2>Group ${s.group}</h2><span class="sc" data-sc="${i}"></span></div>
+        <div class="teams">${s.teams.map(t=>teamCard(t,s.hue)).join("")}</div></section>`;
+    }else{
+      const hue=s.type==="coke"?"#D81F2A":"#0C1622", lab=s.type==="coke"?"CC":"WC";
+      jump.insertAdjacentHTML("beforeend",`<a href="#sec${i}" style="border-color:${hue}">${lab}</a>`);
+      html+=`<section class="section" id="sec${i}" data-section="${i}">
+        <div class="shead"><span class="glyph" style="background:${hue}">${lab}</span><h2>${s.title}</h2><span class="sc" data-sc="${i}"></span></div>
+        <div class="teams">${teamCard({name:s.title,code:s.code,stickers:s.stickers},hue)}</div></section>`;
+    }
+  });
+  app.innerHTML=html; refreshAll();
+}
+function refreshTeam(code){
+  const cells=[...document.querySelectorAll(`.card[data-team="${code}"] .cell`)];
+  const have=cells.filter(c=>c.classList.contains("owned")).length;
+  const frac=document.querySelector(`[data-frac="${code}"]`), bar=document.querySelector(`[data-tbar="${code}"]`);
+  if(frac){frac.textContent=`${have}/${cells.length}`;frac.classList.toggle("done",have===cells.length);}
+  if(bar) bar.style.width=(have/cells.length*100)+"%";
+}
+function refreshSection(i){
+  const sec=document.querySelector(`[data-section="${i}"]`); const cells=[...sec.querySelectorAll(".cell")];
+  sec.querySelector(`[data-sc="${i}"]`).textContent=`${cells.filter(c=>c.classList.contains("owned")).length} / ${cells.length}`;
+}
+function refreshHeader(){
+  const {have,miss,swaps}=counts(), pct=Math.round(have/MAIN_TOTAL*1000)/10;
+  document.getElementById("pctNum").textContent=(Number.isInteger(pct)?pct:pct.toFixed(1))+"%";
+  document.getElementById("barFill").style.width=(have/MAIN_TOTAL*100)+"%";
+  document.getElementById("kHave").textContent=have;
+  document.getElementById("kMiss").textContent=miss;
+  document.getElementById("kSwap").textContent=swaps;
+}
+function refreshAll(){
+  SECTIONS.forEach((s,i)=>{ if(s.teams)s.teams.forEach(t=>refreshTeam(t.code)); else refreshTeam(s.code); refreshSection(i); });
+  refreshHeader(); applyFilter();
+}
+
+/* ---------- interactions ---------- */
+function hueForCell(cell){ const b=cell.closest(".card").querySelector(".tbar>i"); return b?b.style.background:"#0C1622"; }
+app.addEventListener("click",e=>{
+  const dupBtn=e.target.closest(".dup button"), cell=e.target.closest(".cell"); if(!cell)return;
+  const id=cell.dataset.id;
+  if(dupBtn){ e.stopPropagation(); if(!owned(id))return;
+    if(dupBtn.dataset.act==="inc")state[id]++; else if(state[id]>0)state[id]--;
+    cell.querySelector(".n").textContent=state[id];
+    cell.classList.toggle("nodup",state[id]===0); cell.classList.toggle("swap",state[id]>0);
+    refreshHeader(); saveState(); applyFilterToCell(cell); return; }
+  if(owned(id)){ delete state[id]; cell.classList.remove("owned","nodup","swap"); cell.style.background=""; }
+  else{ state[id]=0; cell.classList.add("owned","nodup","pop"); cell.style.background=hueForCell(cell);
+        cell.querySelector(".n").textContent="0"; setTimeout(()=>cell.classList.remove("pop"),280); }
+  refreshTeam(cell.closest(".card").dataset.team);
+  refreshSection(+cell.closest("[data-section]").dataset.section);
+  refreshHeader(); saveState(); applyFilterToCell(cell);
+});
+
+/* ---------- filtering ---------- */
+function cellMatches(c){ const o=c.classList.contains("owned"),s=c.classList.contains("swap");
+  if(filter==="need")return !o; if(filter==="have")return o; if(filter==="swap")return s; return true; }
+function applyFilterToCell(c){ c.style.display=cellMatches(c)?"":"none"; }
+function applyFilter(){
+  document.querySelectorAll(".cell").forEach(applyFilterToCell);
+  document.querySelectorAll(".card").forEach(card=>{
+    const hit=!query||card.dataset.name.includes(query)||card.dataset.team.toLowerCase().includes(query);
+    const any=[...card.querySelectorAll(".cell")].some(c=>c.style.display!=="none");
+    card.style.display=(hit&&any)?"":"none";
+  });
+  document.querySelectorAll(".section").forEach(sec=>{
+    sec.style.display=[...sec.querySelectorAll(".card")].some(c=>c.style.display!=="none")?"":"none";
+  });
+}
+document.getElementById("filters").addEventListener("click",e=>{
+  const b=e.target.closest(".chip"); if(!b)return; filter=b.dataset.f;
+  [...e.currentTarget.children].forEach(c=>c.setAttribute("aria-pressed",c===b)); applyFilter();
+});
+document.getElementById("search").addEventListener("input",e=>{ query=e.target.value.trim().toLowerCase(); applyFilter(); });
+
+/* ---------- trade lists ---------- */
+function nameFor(code){ const r=FLAT.find(x=>x.code===code); return r?r.team:code; }
+function slotFor(id){ const r=FLAT.find(x=>x.id===id); return r?r.slot:id; }
+function buildList(kind){
+  const byTeam={}, order=[];
+  if(kind==="need"){ for(const x of FLAT){ if(isMain(x.id)&&!owned(x.id)){ (byTeam[x.code]=byTeam[x.code]||[]).push(x.slot); if(order.indexOf(x.code)<0)order.push(x.code);} } }
+  else{ for(const x of FLAT){ const d=state[x.id]; if(isMain(x.id)&&owned(x.id)&&d>0){ (byTeam[x.code]=byTeam[x.code]||[]).push(`${x.slot} ×${d}`); if(order.indexOf(x.code)<0)order.push(x.code);} } }
+  if(!order.length) return kind==="need"?"Album complete — you have every sticker. 🏆":"No duplicates yet. Doubles you collect appear here as swaps.";
+  return order.map(c=>`${nameFor(c)} (${c})\n  `+byTeam[c].map(s=>"• "+s).join("\n  ")).join("\n\n");
+}
+const modal=document.getElementById("modal");
+function openModal(t,b,f){ document.getElementById("mTitle").firstChild.textContent=t; document.getElementById("mBody").innerHTML=b; document.getElementById("mFoot").innerHTML=f||""; modal.classList.add("on"); }
+function closeModal(){ modal.classList.remove("on"); }
+document.getElementById("mClose").onclick=closeModal;
+modal.addEventListener("click",e=>{ if(e.target===modal)closeModal(); });
+function listModal(kind){
+  const text=buildList(kind), {miss,swaps}=counts();
+  const sub=kind==="need"?`${miss} stickers still needed`:`${swaps} duplicate${swaps===1?"":"s"} to trade`;
+  openModal(kind==="need"?"Stickers I need":"Swaps I can trade",
+    `<div style="color:var(--muted);font-size:12px;margin-bottom:10px">${sub}</div><div class="tradeblock">${text.replace(/</g,"&lt;")}</div>`,
+    `<button class="btn" data-copy>Copy list</button>`);
+  document.querySelector("[data-copy]").onclick=()=>copy(text);
+}
+document.getElementById("needBtn").onclick=()=>listModal("need");
+document.getElementById("swapBtn").onclick=()=>listModal("swap");
+
+/* ---------- Excel: build workbook from state ---------- */
+function dashCounts(){
+  const g={Special:{h:0,t:0,s:0},"Coca-Cola":{h:0,t:0,s:0}};
+  "ABCDEFGHIJKL".split("").forEach(L=>g[L]={h:0,t:0,s:0});
+  const team={};
+  for(const x of FLAT){
+    g[x.group].t++; if(owned(x.id)){g[x.group].h++; g[x.group].s+=state[x.id];}
+    team[x.code]=team[x.code]||{name:x.team,group:x.group,h:0,t:0,s:0};
+    team[x.code].t++; if(owned(x.id)){team[x.code].h++; team[x.code].s+=state[x.id];}
+  }
+  return {g,team};
+}
+async function buildWorkbook(){
+  if(!window.ExcelJS) throw new Error("ExcelJS not loaded");
+  const wb=new ExcelJS.Workbook(); wb.creator="World Cup 2026 Sticker Tracker";
+  const HEAD="FF0B3D2E", GREEN="FFC6F6D5", GREENT="FF166534", RED="FFFDE8E8", REDT="FF9B1C1C";
+  const border={top:{style:"thin",color:{argb:"FFE5E7EB"}},left:{style:"thin",color:{argb:"FFE5E7EB"}},bottom:{style:"thin",color:{argb:"FFE5E7EB"}},right:{style:"thin",color:{argb:"FFE5E7EB"}}};
+  const N=FLAT.length;
+
+  // Checklist
+  const ck=wb.addWorksheet("Checklist",{views:[{state:"frozen",ySplit:1}]});
+  ck.columns=[
+    {header:"#",key:"n",width:5},{header:"Group",key:"group",width:9},{header:"Team",key:"team",width:24},
+    {header:"Code",key:"code",width:7},{header:"Sticker ID",key:"id",width:12},{header:"Type",key:"type",width:12},
+    {header:"Slot",key:"slot",width:16},{header:"Have?",key:"have",width:9},{header:"Swaps",key:"sw",width:9},
+    {header:"Status",key:"status",width:11},{header:"Notes",key:"notes",width:24}
+  ];
+  FLAT.forEach(x=>{ const o=owned(x.id); ck.addRow({n:x.n,group:x.group,team:x.team,code:x.code,id:x.id,type:x.type,slot:x.slot,
+    have:o?"Yes":"No",sw:o?state[x.id]:0,status:o?"✓ Have":"Missing",notes:""}); });
+  ck.getRow(1).eachCell(c=>{ c.font={name:"Arial",bold:true,color:{argb:"FFFFFFFF"}}; c.fill={type:"pattern",pattern:"solid",fgColor:{argb:HEAD}}; c.alignment={horizontal:"center",vertical:"middle"}; c.border=border; });
+  for(let r=2;r<=N+1;r++){ ck.getCell("H"+r).dataValidation={type:"list",allowBlank:false,formulae:['"Yes,No"']};
+    ["A","B","D","E","F","H","I","J"].forEach(col=>ck.getCell(col+r).alignment={horizontal:"center"});
+    for(let col=1;col<=11;col++){ ck.getCell(r,col).font={name:"Arial",size:10}; ck.getCell(r,col).border=border; } }
+  ck.autoFilter="A1:K"+(N+1);
+  ck.addConditionalFormatting({ref:`A2:K${N+1}`,rules:[
+    {type:"expression",formulae:['$H2="Yes"'],style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:GREEN}},font:{color:{argb:GREENT}}}},
+    {type:"expression",formulae:['$H2="No"'],style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:RED}},font:{color:{argb:REDT}}}}
+  ]});
+
+  const {g,team}=dashCounts(); const CK="Checklist";
+  const mainHave=Object.keys(g).filter(k=>k!=="Coca-Cola").reduce((a,k)=>a+g[k].h,0);
+  const mainSwaps=Object.keys(g).filter(k=>k!=="Coca-Cola").reduce((a,k)=>a+g[k].s,0);
+
+  // Dashboard
+  const d=wb.addWorksheet("Dashboard",{views:[{showGridLines:false}]});
+  d.getColumn(1).width=3; [2,3,4,5,6,7].forEach((c,i)=>d.getColumn(c).width=[22,12,12,12,12,12][i]);
+  d.getCell("B2").value="FIFA WORLD CUP 2026"; d.getCell("B2").font={name:"Arial",bold:true,size:20,color:{argb:HEAD}};
+  d.getCell("B3").value="Panini Sticker Collection Tracker"; d.getCell("B3").font={name:"Arial",size:12,color:{argb:"FF6B7280"}};
+  const kpi=(cell,label,formula,result,fmt,fill,txt)=>{ const col=cell[0],r=+cell.slice(1);
+    d.getCell(col+r).value=label; d.getCell(col+r).font={name:"Arial",size:9,bold:true,color:{argb:"FF6B7280"}};
+    const v=d.getCell(col+(r+1)); v.value={formula,result}; v.font={name:"Arial",size:16,bold:true,color:{argb:txt}}; if(fmt)v.numFmt=fmt;
+    [r,r+1].forEach(rr=>{ d.getCell(col+rr).fill={type:"pattern",pattern:"solid",fgColor:{argb:fill}}; d.getCell(col+rr).border=border; }); };
+  kpi("B5","COLLECTION COMPLETE",`${CK}!H2:H${N+1}`,mainHave/MAIN_TOTAL,"0.0%","FFECFDF5","FF166534");
+  d.getCell("B6").value={formula:`COUNTIFS(${CK}!$H:$H,"Yes",${CK}!$F:$F,"<>Coca-Cola")/${MAIN_TOTAL}`,result:mainHave/MAIN_TOTAL};
+  kpi("C5","STICKERS HAVE",`COUNTIFS(${CK}!$H:$H,"Yes",${CK}!$F:$F,"<>Coca-Cola")`,mainHave,"0","FFF0FDF4","FF166534");
+  kpi("D5","STILL MISSING",`${MAIN_TOTAL}-COUNTIFS(${CK}!$H:$H,"Yes",${CK}!$F:$F,"<>Coca-Cola")`,MAIN_TOTAL-mainHave,"0","FFFEF2F2","FF9B1C1C");
+  kpi("E5","SWAPS / DUPLICATES",`SUMIFS(${CK}!$I:$I,${CK}!$F:$F,"<>Coca-Cola")`,mainSwaps,"0","FFFFFBEB","FF92400E");
+  kpi("F5","TOTAL TO COLLECT",`${MAIN_TOTAL}`,MAIN_TOTAL,"0","FFF8FAFC","FF11161D");
+
+  d.getCell("B8").value="Progress by group"; d.getCell("B8").font={name:"Arial",bold:true,size:12};
+  ["Group","Have","Total","Missing","% Done","Swaps"].forEach((h,i)=>{ const c=d.getCell(9,2+i);
+    c.value=h; c.font={name:"Arial",bold:true,color:{argb:"FFFFFFFF"},size:10}; c.fill={type:"pattern",pattern:"solid",fgColor:{argb:HEAD}}; c.alignment={horizontal:"center"}; c.border=border; });
+  const rowsOrder=[["Special",'"Special"',"Special"]];
+  "ABCDEFGHIJKL".split("").forEach(L=>rowsOrder.push([`Group ${L}`,`"${L}"`,L]));
+  rowsOrder.push(["Coca-Cola (bonus)",'"Coca-Cola"',"Coca-Cola"]);
+  let r=10;
+  for(const [label,key,gk] of rowsOrder){ const gc=g[gk];
+    d.getCell(r,2).value=label;
+    d.getCell(r,3).value={formula:`COUNTIFS(${CK}!$B:$B,${key},${CK}!$H:$H,"Yes")`,result:gc.h};
+    d.getCell(r,4).value={formula:`COUNTIF(${CK}!$B:$B,${key})`,result:gc.t};
+    d.getCell(r,5).value={formula:`D${r}-C${r}`,result:gc.t-gc.h};
+    d.getCell(r,6).value={formula:`IFERROR(C${r}/D${r},0)`,result:gc.t?gc.h/gc.t:0}; d.getCell(r,6).numFmt="0.0%";
+    d.getCell(r,7).value={formula:`SUMIFS(${CK}!$I:$I,${CK}!$B:$B,${key})`,result:gc.s};
+    for(let c=2;c<=7;c++){ d.getCell(r,c).font={name:"Arial",size:10}; d.getCell(r,c).border=border; if(c>2)d.getCell(r,c).alignment={horizontal:"center"}; }
+    r++;
+  }
+  d.getCell(r,2).value="TOTAL (main 980)"; d.getCell(r,2).font={name:"Arial",bold:true,size:10};
+  d.getCell(r,3).value={formula:`SUM(C10:C${r-2})`,result:mainHave};
+  d.getCell(r,4).value={formula:`${MAIN_TOTAL}`,result:MAIN_TOTAL};
+  d.getCell(r,5).value={formula:`D${r}-C${r}`,result:MAIN_TOTAL-mainHave};
+  d.getCell(r,6).value={formula:`IFERROR(C${r}/D${r},0)`,result:mainHave/MAIN_TOTAL}; d.getCell(r,6).numFmt="0.0%";
+  d.getCell(r,7).value={formula:`SUM(G10:G${r-2})`,result:mainSwaps};
+  for(let c=2;c<=7;c++){ const cc=d.getCell(r,c); cc.font={name:"Arial",bold:true,size:10}; cc.border=border; cc.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF1F5F9"}}; if(c>2)cc.alignment={horizontal:"center"}; }
+  d.getCell(r+2,2).value='Tip: filter the Checklist "Have?" = No for everything you still need, or "Swaps" > 0 for your tradeable doubles.';
+  d.getCell(r+2,2).font={name:"Arial",italic:true,size:9,color:{argb:"FF6B7280"}};
+
+  // By Team
+  const bt=wb.addWorksheet("By Team",{views:[{state:"frozen",ySplit:4,showGridLines:false}]});
+  ["A","B","C","D","E","F","G","H"].forEach((c,i)=>bt.getColumn(i+1).width=[3,8,24,8,8,8,10,8][i]);
+  bt.getCell("B2").value="Completion by team"; bt.getCell("B2").font={name:"Arial",bold:true,size:14,color:{argb:HEAD}};
+  ["Group","Team","Code","Have","Total","Missing","% Done","Swaps"].forEach((h,i)=>{ const c=bt.getCell(4,2+i);
+    c.value=h; c.font={name:"Arial",bold:true,color:{argb:"FFFFFFFF"},size:10}; c.fill={type:"pattern",pattern:"solid",fgColor:{argb:HEAD}}; c.alignment={horizontal:"center"}; c.border=border; });
+  let tr=5;
+  const teamOrder=FLAT.reduce((a,x)=>{ if(a.indexOf(x.code)<0)a.push(x.code); return a; },[]);
+  for(const code of teamOrder){ const tt=team[code];
+    bt.getCell(tr,2).value=tt.group; bt.getCell(tr,3).value=tt.name; bt.getCell(tr,4).value=code;
+    bt.getCell(tr,5).value={formula:`COUNTIFS(${CK}!$D:$D,"${code}",${CK}!$H:$H,"Yes")`,result:tt.h};
+    bt.getCell(tr,6).value={formula:`COUNTIF(${CK}!$D:$D,"${code}")`,result:tt.t};
+    bt.getCell(tr,7).value={formula:`F${tr}-E${tr}`,result:tt.t-tt.h};
+    bt.getCell(tr,8).value={formula:`IFERROR(E${tr}/F${tr},0)`,result:tt.t?tt.h/tt.t:0}; bt.getCell(tr,8).numFmt="0.0%";
+    bt.getCell(tr,9).value={formula:`SUMIFS(${CK}!$I:$I,${CK}!$D:$D,"${code}")`,result:tt.s};
+    for(let c=2;c<=9;c++){ bt.getCell(tr,c).font={name:"Arial",size:10}; bt.getCell(tr,c).border=border; if(c!==3)bt.getCell(tr,c).alignment={horizontal:"center"}; }
+    tr++;
+  }
+
+  // Need + Swaps list sheets
+  const needWs=wb.addWorksheet("Need List"); needWs.columns=[{header:"Team",width:24},{header:"Code",width:7},{header:"Sticker",width:18}];
+  const swapWs=wb.addWorksheet("Swap List"); swapWs.columns=[{header:"Team",width:24},{header:"Code",width:7},{header:"Sticker",width:18},{header:"Spare",width:7}];
+  [needWs,swapWs].forEach(ws=>ws.getRow(1).eachCell(c=>{c.font={name:"Arial",bold:true,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:HEAD}};}));
+  for(const x of FLAT){ if(isMain(x.id)&&!owned(x.id)) needWs.addRow([x.team,x.code,x.slot]); }
+  for(const x of FLAT){ const dd=state[x.id]; if(isMain(x.id)&&owned(x.id)&&dd>0) swapWs.addRow([x.team,x.code,x.slot,dd]); }
+
+  return wb;
+}
+async function downloadExcel(){
+  try{
+    if(!window.ExcelJS){ toast("Excel tools need an internet connection"); return; }
+    const wb=await buildWorkbook(); const buf=await wb.xlsx.writeBuffer();
+    const type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    // iPhone / iPad: hand the file to the share sheet (Save to Files, Messages, AirDrop)
+    try{
+      const file=new File([buf],XLSX_NAME,{type});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:"World Cup 2026 stickers"});
+        markBackedUp(); toast("Excel ready — save or send it"); return;
+      }
+    }catch(err){ if(err && err.name==="AbortError") return; }
+    // Desktop fallback: download
+    const blob=new Blob([buf],{type}); const url=URL.createObjectURL(blob);
+    const a=document.createElement("a"); a.href=url; a.download=XLSX_NAME; a.click(); URL.revokeObjectURL(url);
+    markBackedUp(); toast("Excel snapshot saved");
+  }catch(e){ toast("Couldn't build the Excel file"); }
+}
+
+/* ---------- Excel: import ---------- */
+async function importFromBuffer(buf){
+  try{
+    if(!window.ExcelJS){ toast("Excel tools need the downloaded file in a browser"); return; }
+    const wb=new ExcelJS.Workbook(); await wb.xlsx.load(buf);
+    const ck=wb.getWorksheet("Checklist"); if(!ck){ toast("No Checklist sheet found in that file"); return; }
+    const hdr={}; ck.getRow(1).eachCell((c,n)=>{ hdr[String(c.value).trim().toLowerCase()]=n; });
+    const idCol=hdr["sticker id"]||5, haveCol=hdr["have?"]||8, swCol=hdr["swaps"]||9;
+    const ns={};
+    ck.eachRow((row,i)=>{ if(i===1)return;
+      const id=cellText(row.getCell(idCol).value); if(!id)return;
+      const have=cellText(row.getCell(haveCol).value).toLowerCase();
+      if(have==="yes"){ const n=Number(cellText(row.getCell(swCol).value))||0; ns[id]=Math.max(0,n); }
+    });
+    state=ns; saveState(); render(); toast("Loaded from Excel");
+  }catch(e){ toast("That file couldn't be read"); }
+}
+function cellText(v){ if(v==null)return ""; if(typeof v==="object"){ if("result"in v)return String(v.result); if("text"in v)return String(v.text); if("richText"in v)return v.richText.map(t=>t.text).join(""); return String(v.value??""); } return String(v); }
+document.getElementById("fileInput").onchange=async e=>{ const f=e.target.files[0]; if(!f)return; const buf=await f.arrayBuffer(); await importFromBuffer(buf); e.target.value=""; };
+
+/* ---------- live link (File System Access API) ---------- */
+const fsSupported = ("showSaveFilePicker" in window) && ("showOpenFilePicker" in window);
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open("wc26",1);
+  r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbSet(k,v){ const db=await idb(); return new Promise((res,rej)=>{ const tx=db.transaction("kv","readwrite"); tx.objectStore("kv").put(v,k); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+async function idbGet(k){ const db=await idb(); return new Promise((res,rej)=>{ const tx=db.transaction("kv","readonly"); const rq=tx.objectStore("kv").get(k); rq.onsuccess=()=>res(rq.result); rq.onerror=()=>rej(rq.error); }); }
+async function ensurePerm(h){ const o={mode:"readwrite"}; if(await h.queryPermission(o)==="granted")return true; return (await h.requestPermission(o))==="granted"; }
+async function syncToFile(){
+  if(!fileHandle)return;
+  try{ if(!(await ensurePerm(fileHandle))){ setSync("warn","Live file needs permission — click Reconnect"); return; }
+    const wb=await buildWorkbook(); const buf=await wb.xlsx.writeBuffer();
+    const w=await fileHandle.createWritable(); await w.write(buf); await w.close();
+    setSync("live","Live-synced to "+fileHandle.name);
+  }catch(e){ setSync("warn","Live sync paused — click Reconnect"); }
+}
+async function linkNewFile(){
+  try{ const h=await window.showSaveFilePicker({suggestedName:XLSX_NAME,
+      types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]});
+    fileHandle=h; await idbSet("handle",h); await syncToFile(); updateExcelMenu(); }
+  catch(e){ if(e.name!=="AbortError") toast("Couldn't link the file"); }
+}
+async function linkExistingFile(){
+  try{ const [h]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]});
+    if(!(await ensurePerm(h))){ toast("Permission needed to use that file"); return; }
+    fileHandle=h; await idbSet("handle",h);
+    const file=await h.getFile(); await importFromBuffer(await file.arrayBuffer());
+    setSync("live","Live-synced to "+h.name); updateExcelMenu(); }
+  catch(e){ if(e.name!=="AbortError") toast("Couldn't open the file"); }
+}
+async function reconnect(){ if(!fileHandle){ const h=await idbGet("handle"); if(h)fileHandle=h; } if(fileHandle&&await ensurePerm(fileHandle)){ await syncToFile(); updateExcelMenu(); } else toast("Couldn't reconnect"); }
+async function unlink(){ fileHandle=null; await idbSet("handle",null); setSync("","Auto-saving on this device"); updateExcelMenu(); }
+function setSync(cls,text){ const dot=document.getElementById("syncDot"); dot.className="dot"+(cls?(" "+cls):""); document.getElementById("syncStatus").textContent=text; }
+
+/* ---------- excel menu ---------- */
+const emenu=document.getElementById("excelMenu");
+function updateExcelMenu(){
+  document.getElementById("linkItem").style.display=(fsSupported&&!fileHandle)?"":"none";
+  document.getElementById("reconnectItem").style.display=(fsSupported&&fileHandle)?"":"none";
+  document.getElementById("unlinkItem").style.display=(fsSupported&&fileHandle)?"":"none";
+}
+document.getElementById("excelBtn").onclick=e=>{ const r=e.target.getBoundingClientRect();
+  emenu.style.top=(r.bottom+window.scrollY+6)+"px"; emenu.style.left=(Math.max(8,r.right+window.scrollX-190))+"px"; emenu.classList.toggle("on"); };
+document.addEventListener("click",e=>{ if(!e.target.closest("#excelMenu")&&e.target.id!=="excelBtn") emenu.classList.remove("on"); });
+emenu.addEventListener("click",e=>{ const m=e.target.dataset.m; if(!m)return; emenu.classList.remove("on");
+  if(m==="save") downloadExcel();
+  else if(m==="open") document.getElementById("fileInput").click();
+  else if(m==="link"){ openModal("Link a live Excel file",
+      `<p style="font-size:13px;color:var(--muted);margin:0 0 12px">Pick where to keep your album as a single Excel file. From then on, every tap writes to that file automatically — true two-way sync.</p>
+       <p style="font-size:12px;color:var(--muted);margin:0">Works in Chrome or Edge on your Mac when you open the downloaded HTML file. Safari and the in-chat preview can't do live links — use Save / Open there.</p>`,
+      `<button class="btn" data-existing>Use existing file…</button><button class="btn primary" data-new>Create new file…</button>`);
+      document.querySelector("[data-new]").onclick=()=>{closeModal();linkNewFile();};
+      document.querySelector("[data-existing]").onclick=()=>{closeModal();linkExistingFile();}; }
+  else if(m==="reconnect") reconnect();
+  else if(m==="unlink") unlink();
+  else if(m==="reset"){ openModal("Reset album",
+      `<p style="font-size:14px;margin:0">This clears every sticker you've marked. It can't be undone.</p>`,
+      `<button class="btn" data-cancel>Keep my album</button><button class="btn" style="border-color:#C1121F;color:#C1121F" data-confirm>Reset everything</button>`);
+      document.querySelector("[data-cancel]").onclick=closeModal;
+      document.querySelector("[data-confirm]").onclick=()=>{ state={}; saveState(); render(); closeModal(); toast("Album reset"); }; }
+});
+
+/* ---------- util ---------- */
+function copy(t){ try{ navigator.clipboard.writeText(t).then(()=>toast("Copied"),()=>fb(t)); }catch(e){ fb(t); } function fb(x){ const a=document.createElement("textarea");a.value=x;document.body.appendChild(a);a.select();try{document.execCommand("copy");toast("Copied");}catch(_){}a.remove(); } }
+let toastT=null; function toast(m){ const el=document.getElementById("toast"); el.textContent=m; el.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"),1900); }
+
+/* ---------- boot ---------- */
+(async()=>{
+  await loadState(); await loadBackupMeta(); render(); updateExcelMenu(); updateReminder();
+  if(fsSupported){ try{ const h=await idbGet("handle"); if(h){ fileHandle=h; setSync("warn","Live Excel linked — click Excel ▸ Reconnect to resume"); updateExcelMenu(); } }catch(e){} }
+})();
+</script>
